@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing URL Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 700px;
+            width: 100%;
+            padding: 40px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .input-section {
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            padding: 12px 32px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 14px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #e0e0e0;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .results-section {
+            display: none;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .results-section.show {
+            display: block;
+        }
+
+        .risk-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .risk-score {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .risk-level {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .risk-meter {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .risk-fill {
+            height: 100%;
+            background: white;
+            border-radius: 10px;
+            transition: width 0.5s ease-out;
+        }
+
+        .risk-label {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .reasons-section {
+            margin-top: 25px;
+        }
+
+        .reasons-section h3 {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .reasons-section h3::before {
+            content: "⚠️";
+            margin-right: 8px;
+        }
+
+        .reasons-list {
+            list-style: none;
+        }
+
+        .reason-item {
+            background: #f5f5f5;
+            padding: 12px 15px;
+            border-left: 4px solid #667eea;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #555;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .reason-item.safe {
+            border-left-color: #4caf50;
+            background: #f1f8f5;
+            color: #2e7d32;
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .risk-score {
+                font-size: 36px;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 Phishing URL Detector</h1>
+            <p>Detect phishing attempts and malicious links with advanced analysis</p>
+        </div>
+
+        <div class="input-section">
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="urlInput" 
+                    placeholder="Enter URL (e.g., https://example.com)"
+                    autocomplete="off"
+                >
+                <button id="checkBtn">Check</button>
+            </div>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="loading" id="loading" style="display: none;">
+            <span class="spinner"></span>
+            Analyzing URL...
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <div class="risk-card" id="riskCard">
+                <div class="risk-score" id="riskScore">0</div>
+                <div class="risk-meter">
+                    <div class="risk-fill" id="riskFill" style="width: 0%"></div>
+                </div>
+                <div class="risk-level" id="riskLevel">SAFE</div>
+                <div class="risk-label">Security Risk Score</div>
+            </div>
+
+            <div class="reasons-section" id="reasonsSection">
+                <h3>Analysis Results</h3>
+                <ul class="reasons-list" id="reasonsList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API endpoint
+        const API_URL = 'http://localhost:5000/check-url';
+
+        // DOM elements
+        const urlInput = document.getElementById('urlInput');
+        const checkBtn = document.getElementById('checkBtn');
+        const loading = document.getElementById('loading');
+        const resultsSection = document.getElementById('resultsSection');
+        const errorMessage = document.getElementById('errorMessage');
+        const riskCard = document.getElementById('riskCard');
+        const riskScore = document.getElementById('riskScore');
+        const riskFill = document.getElementById('riskFill');
+        const riskLevel = document.getElementById('riskLevel');
+        const reasonsList = document.getElementById('reasonsList');
+
+        // Event listeners
+        checkBtn.addEventListener('click', analyzeURL);
+        urlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') analyzeURL();
+        });
+
+        async function analyzeURL() {
+            const url = urlInput.value.trim();
+
+            // Validation
+            if (!url) {
+                showError('Please enter a URL');
+                return;
+            }
+
+            // Show loading state
+            loading.style.display = 'block';
+            resultsSection.classList.remove('show');
+            errorMessage.classList.remove('show');
+            checkBtn.disabled = true;
+
+            try {
+                // Send request to API
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    showError(data.error || 'Analysis failed');
+                    return;
+                }
+
+                // Display results
+                displayResults(data.risk_score, data.reasons);
+
+            } catch (error) {
+                showError(`Connection error: ${error.message}. Make sure the backend is running on http://localhost:5000`);
+            } finally {
+                loading.style.display = 'none';
+                checkBtn.disabled = false;
+            }
+        }
+
+        function displayResults(score, reasons) {
+            // Update risk score
+            riskScore.textContent = score;
+
+            // Determine risk level and color
+            let level = '';
+            let color = '';
+
+            if (score <= 30) {
+                level = '✓ Safe';
+                color = '#4caf50';
+            } else if (score <= 60) {
+                level = '⚠ Medium Risk';
+                color = '#ff9800';
+            } else {
+                level = '✗ High Risk';
+                color = '#f44336';
+            }
+
+            riskLevel.textContent = level;
+            riskCard.style.background = `linear-gradient(135deg, ${color} 0%, ${color}dd 100%)`;
+            riskFill.style.width = `${score}%`;
+            riskFill.style.background = 'white';
+
+            // Display reasons
+            reasonsList.innerHTML = '';
+
+            if (reasons && reasons.length > 0) {
+                reasons.forEach((reason) => {
+                    const li = document.createElement('li');
+                    li.className = 'reason-item';
+                    li.textContent = reason;
+                    reasonsList.appendChild(li);
+                });
+            } else {
+                const li = document.createElement('li');
+                li.className = 'reason-item safe';
+                li.textContent = '✓ No suspicious indicators found - This URL appears to be safe';
+                reasonsList.appendChild(li);
+            }
+
+            // Show results
+            resultsSection.classList.add('show');
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+        }
+    </script>
+</body>
+</html>
